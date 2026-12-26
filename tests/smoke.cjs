@@ -1,0 +1,65 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+let elements={},store={}; const node=()=>({innerHTML:'',textContent:'',hidden:true,value:'',style:{},classList:{add(){},remove(){},toggle(){}},focus(){},addEventListener(){},querySelectorAll(){return[]}}); const document={querySelector(s){return elements[s]??=node()},addEventListener(){},body:{style:{}},activeElement:node()};
+const context=vm.createContext({document,localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},location:{hash:''},window:{addEventListener(){},scrollTo(){}},console,crypto:require('crypto').webcrypto,setTimeout,clearTimeout,Blob,URL});
+const source=fs.readFileSync(require('path').join(__dirname,'../js/app.js'),'utf8');
+vm.runInContext(source,context);
+const run=s=>vm.runInContext(s,context);
+assert(elements['#main'].innerHTML.includes('Visão geral'));
+for(const route of ['farms','animals','health','reproduction','weights','nutrition','agenda','finance','reports','settings','dashboard']){
+run("go('"+route+"')");assert(elements['#main'].innerHTML.includes('<h1>'),route);}
+assert(run('valid(seed())'));assert(run('animals().length')===12);
+run("farmFilter='f2';render()");assert(run('animals().length')===6);assert(run('scoped("finance").length')===1);
+run("farmFilter='all';go('animals');search='Aurora';refreshAnimals()");assert(elements['#animalResults'].innerHTML.includes('Aurora'));assert(!elements['#animalResults'].innerHTML.includes('Bento'));
+run("data.weights.push({id:'x',animal:'a1',date:iso(1),weight:525,notes:''});syncWeight('a1');persist()");assert(run("animal('a1').weight")===525);assert(JSON.parse(store['agrovita-1.0-data']).animals[0].weight===525);
+assert(run("esc('<script>')")==='&lt;script&gt;');
+for (const k of Object.keys(run('forms'))){run("edit('"+k+"')");assert(elements['#modalContent'].innerHTML.includes('recordForm'),k);}
+console.log('PASS: all views render; seed validation, property filtering, search, weight update, storage, form construction, escaping');
+run("farmFilter='all';activeAnimal='a1';profileTab='history';go('profile')");assert(elements['#main'].innerHTML.includes('Aurora'));assert(elements['#main'].innerHTML.includes('525 kg'));assert(elements['#main'].innerHTML.includes('Histórico do animal'));
+run("profileTab='health';render()");assert(elements['#main'].innerHTML.includes('Sanidade'));assert(!elements['#main'].innerHTML.includes('TEST-1'));
+run("formAnimal='a1';edit('weights')");assert(elements['#modalContent'].innerHTML.includes('value=\"a1\" selected'));
+assert(!run("valid({...seed(),weights:[{id:'bad',animal:'a1',date:'2026-02-30',weight:25,notes:''}]})"));
+assert(!run("valid({...seed(),finance:[{id:'bad',farm:'f1',date:iso(),type:'other',category:'x',description:'x',value:1}]})"));
+assert(run("valid(seed())"));
+run("go('animals');sortAnimals='weight';refreshAnimals()");assert(run('filteredAnimals()[0].weight')===525);
+run("lotFilter='Lote 1';refreshAnimals()");assert(run('filteredAnimals().every(a=>a.lot==="Lote 1")'));
+run("go('dashboard')");assert(elements['#main'].innerHTML.includes('Movimentação financeira'));assert(elements['#main'].innerHTML.includes('Atenção ao rebanho'));
+console.log('PASS: profile, scoped record forms, strict backup validation, sort, lot filter, financial chart, attention card');
+assert(run("data.version")===2);
+assert(run("valid(data)"));
+assert(run("data.lots.length")===2);
+assert(run("data.stock.length")===4);
+assert(run("stockBalance(stockItem('s1'))")===115);
+assert(run("stockBalance(stockItem('s4'))")===7);
+assert(!run("ledgerValid(stockItem('s1'),data.movements.concat({item:'s1',date:iso(),type:'Saída',quantity:999}))"));
+assert(!run("ledgerValid(stockItem('s1'),data.movements.concat({item:'s1',date:iso(-20),type:'Saída',quantity:110}))"));
+assert(run("valid(upgradeData(seed(),false))"));
+assert(run("upgradeData(seed(),false).stock.length")===0);
+assert(run("upgradeData(seed(),true).stock.length")===4);
+assert(!run("valid({...data, movements:data.movements.concat({id:'invalid',item:'s1',date:iso(),type:'Saída',quantity:500,notes:''})})"));
+for(const route of ['lots','stock','production','reports','dashboard']){
+ run("go('"+route+"')");assert(elements['#main'].innerHTML.includes('<h1>'),route)}
+run("go('lots');lotForm(data.lots[0].id)");assert(elements['#modalContent'].innerHTML.includes('Capacidade'));
+run("lotMembers(data.lots[0].id)");assert(elements['#modalContent'].innerHTML.includes('Aurora'));
+run("lotTransfer(data.lots[0].id)");assert(elements['#modalContent'].innerHTML.includes('transferDest'));
+run("go('stock');stockForm('s1')");assert(elements['#modalContent'].innerHTML.includes('Nível mínimo'));
+run("movementForm('s1')");assert(elements['#modalContent'].innerHTML.includes('Quantidade (kg)'));
+run("stockHistory('s1')");assert(elements['#modalContent'].innerHTML.includes('115 kg'));
+assert(run("animalGain(animal('a1')).rate")>0);
+run("farmFilter='f2';go('stock')");assert(!elements['#main'].innerHTML.includes('Suplemento mineral'));
+assert(run("scopedMovements().length")===2);
+run("farmFilter='all';go('production')");assert(elements['#main'].innerHTML.includes('Ganho diário médio'));
+console.log('PASS: legacy migration, new schema, lot members, transfer form, inventory balance, historical negative stock rejection, stock history, farm scope, productivity metrics');
+assert(run("searchEntries('aurora').some(x=>x.kind==='animal'&&x.id==='a1')"));
+assert(run("searchEntries('sanidade').some(x=>x.kind==='module'&&x.id==='health')"));
+assert(run("searchEntries('racao').some(x=>x.kind==='stock'&&x.id==='s2')"));
+assert(run("searchEntries('AV-001').some(x=>x.kind==='animal'&&x.id==='a1')"));
+assert(run("searchEntries('boa esperanca').some(x=>x.kind==='farm'&&x.id==='f2')"));
+assert(run("searchEntries('zzzzzzzzzz').length")===0);
+run("openGlobalSearch()");assert(elements['#modalContent'].innerHTML.includes('globalSearchInput'));
+run("helpDialog()");assert(elements['#modalContent'].innerHTML.includes('Como usar'));
+run("aboutDialog()");assert(elements['#modalContent'].innerHTML.includes('Lucas Fabiano Mourão Nascimento'));
+run("close();setMenu(true)");assert(run("menuOpen")===true);assert(elements['#scrim'].hidden===false);
+run("setMenu(false)");assert(elements['#scrim'].hidden===true);
+run("go('dashboard')");assert(elements['#main'].innerHTML.includes('scope-hero'));
+assert(run("valid(data)"));
+console.log('PASS: global search without accents, animal tags, property and stock discovery, guide, author dialog, menu state, dashboard hero, schema preserved');

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#18392c">
+<meta name="description" content="Caderno de Campo — sistema demonstrativo de gestão pecuária, idealizado por Lucas Fabiano Mourão Nascimento.">
+<title>Caderno de Campo — Gestão Pecuária</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Pular para o conteúdo</a>
+<div id="scrim" hidden></div>
+<aside id="sidebar" class="sidebar" aria-label="Menu principal">
+ <a href="#dashboard" class="brand"><div class="field-title-marker" aria-hidden="true"></div><div>Caderno de Campo<small>GESTÃO PECUÁRIA</small></div></a>
+ <div class="farm-select"><span class="farm-symbol" aria-hidden="true">⌂</span><div class="farm-name"><strong id="currentFarm">Todas as propriedades</strong><small>Área de trabalho</small></div><button class="icon-button" id="farmSwitch" aria-label="Selecionar propriedade">⌄</button></div>
+ <nav id="nav" aria-label="Módulos"></nav>
+ <div class="sidebar-bottom">
+  <div class="demo-mark"><span></span><span id="demoState">Dados locais</span></div>
+  <button class="profile profile-link" id="aboutSide" aria-label="Sobre o projeto"><span class="avatar">LN</span><span><strong>Lucas Nascimento</strong><small>Idealização · 2022</small></span><span class="profile-chevron">›</span></button>
+ </div>
+</aside>
+<div class="layout">
+<header class="topbar"><div class="top-left"><button id="menuBtn" class="icon-button mobile-menu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">☰</button><span class="section-name">Caderno de Campo</span><span class="crumb">/</span><strong id="breadcrumb">Visão geral</strong></div><div class="top-right"><button id="globalSearchBtn" class="search-trigger" aria-label="Pesquisar na aplicação"><span class="search-glyph" aria-hidden="true"></span><span>Pesquisar</span><kbd>Ctrl K</kbd></button><span class="date" id="today"></span><button class="btn outline" id="backupBtn" title="Exportar backup dos dados"><span aria-hidden="true">↓</span><span class="backup-label">Backup</span></button><button class="avatar top-avatar" id="aboutBtn" aria-label="Sobre o projeto">LN</button></div></header>
+<main id="main" tabindex="-1"></main>
+<footer><span>Caderno de Campo · v1.5.0</span><span>Lucas Fabiano Mourão Nascimento</span></footer>
+</div>
+<div id="overlay" class="overlay" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-button" id="closeModal" aria-label="Fechar">×</button></div><div id="modalContent"></div></section></div>
+<div id="toast" role="status" aria-live="polite"></div><input id="importInput" type="file" accept=".json,application/json" hidden>
+<noscript><div class="noscript">Ative o JavaScript no navegador para utilizar o Caderno de Campo.</div></noscript>
+<script src="js/app.js"></script>
+</body></html>
